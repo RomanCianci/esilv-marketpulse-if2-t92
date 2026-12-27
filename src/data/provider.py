@@ -2,7 +2,6 @@ import numpy as np
 import pandas as pd
 import yfinance as yf
 
-
 TICKERS = ["PLTR", "DDOG", "^NDX"]
 
 
@@ -34,7 +33,7 @@ def align_prices(prices: pd.DataFrame) -> pd.DataFrame:
         raise ValueError("Missing ticker columns")
 
     if not isinstance(prices.index, pd.DatetimeIndex):
-        raise ValueError("Invalid date index")
+        raise TypeError("Invalid date index")
 
     if not prices.index.is_unique or prices.index.hasnans:
         raise ValueError("Invalid or duplicate dates")
