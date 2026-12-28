@@ -66,14 +66,17 @@ def summary_table(performance, gaps):
             gap = f"{gaps[ticker].iloc[-1]:+.2f} pp"
         rows.append([ticker, f"{performance[ticker].iloc[-1]:+.2f}%", gap])
 
-    cell = {"padding": "6px 24px 6px 0", "textAlign": "left"}
     return html.Table(
-        [html.Tr([html.Th(text, style=cell) for text in header])]
-        + [html.Tr([html.Td(text, style=cell) for text in row]) for row in rows]
+        [
+            html.Thead(html.Tr([html.Th(text) for text in header])),
+            html.Tbody([html.Tr([html.Td(text) for text in row]) for row in rows]),
+        ]
     )
 
 
 def build_content(prices, months):
+    if prices.empty:
+        return html.P("Data error: no common observations.")
     selected = select_period(prices, months)
     if len(selected) < 2:
         return html.P("Data error: not enough observations for this period.")
@@ -84,11 +87,17 @@ def build_content(prices, months):
     gaps = relative_performance(selected, BENCHMARK) * 100
 
     first, last = selected.index[0], selected.index[-1]
+    dropped = prices.attrs.get("dropped_dates", 0)
+    note = ""
+    if dropped:
+        note = f" | Incomplete dates removed from full download: {dropped}"
+    if first > last - pd.DateOffset(months=months) + pd.Timedelta(days=7):
+        note += " | Shorter history available. Results use the dates shown."
     return [
         html.P(
             f"Source: Yahoo Finance | Frequency: daily close | "
             f"Period: {first:%Y-%m-%d} to {last:%Y-%m-%d} | "
-            f"{len(selected)} common observations"
+            f"{len(selected)} common observations{note}"
         ),
         summary_table(performance, gaps),
         dcc.Graph(figure=line_chart(base_100(selected), "Base 100", "Base 100")),
@@ -109,7 +118,7 @@ def create_app():
         "margin": "auto",
         "padding": "24px",
     }
-    title = html.H1("MarketPulse: PLTR and DDOG vs NASDAQ-100")
+    title = html.H1("MarketPulse · Palantir and Datadog vs NASDAQ-100")
 
     # any failure (network, Yahoo, invalid data) must be shown, not hidden
     try:

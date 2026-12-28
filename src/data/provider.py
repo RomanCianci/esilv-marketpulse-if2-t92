@@ -38,7 +38,9 @@ def align_prices(prices: pd.DataFrame) -> pd.DataFrame:
     if not prices.index.is_unique or prices.index.hasnans:
         raise ValueError("Invalid or duplicate dates")
 
+    initial_count = len(prices)
     prices = prices[TICKERS].sort_index().dropna()
+    prices.attrs["dropped_dates"] = initial_count - len(prices)
 
     if len(prices) < 2:
         raise ValueError("Not enough common observations")
